@@ -142,12 +142,26 @@ export function plan(snapshot: Snapshot, code: Target, previous: Record<string, 
   }
   return { todo, labels };
 }
+// Match garment phrases, not words such as "extérieur" in a seam description.
+const awayGarment: Partial<Record<Target, RegExp>> = {
+  es: /camiseta (?:de )?visitante\b/i,
+  pt: /camisa (?:de )?visitante\b/i,
+  fr: /maillot(?: supporter)? extérieur\b/i,
+  it: /maglia da trasferta\b/i,
+  de: /auswärts-?(?:fan)?trikot/i,
+  nl: /uitshirt\b/i,
+  pl: /koszulk\p{L}* wyjazdow/iu,
+};
+
 // Review only visible copy. Product slugs and URLs are deliberately English.
 export function fieldWarnings(code: Target, src: string, dest: string) {
   const warnings: string[] = [];
   const visible = (s: string) => s.replace(/https?:\/\/\S+/gi, '');
   const original = visible(src);
   const value = visible(dest);
+  if (/\bthird (?:player |fan |long sleeve )?(?:jersey|shirt|kit|shorts)\b/i.test(original) &&
+      !/\baway\b/i.test(original) && awayGarment[code]?.test(value))
+    warnings.push('third-as-away');
   if (/(?:19|20)\d{2}(?:\/\d\d)?[\p{L}]/u.test(value) && !/(?:19|20)\d{2}(?:\/\d\d)?[\p{L}]/u.test(original))
     warnings.push('year-spacing');
   if (code === 'de' || code === 'nl' || code === 'pl') {
