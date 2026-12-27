@@ -7,6 +7,7 @@ import { addCacheTags, productCacheTags } from '../cache/tags';
 import type { ImageDelivery } from '../products/image';
 import { localizedProduct, translations } from '../i18n/db';
 import type { StoreLocale } from '../i18n/locale';
+import { homeCards } from './homeCategories';
 import { buildProductCard } from './productCard';
 import type {
   CatalogPageModel,
@@ -149,9 +150,12 @@ export async function loadCatalogPage(
     MAX_PUBLIC_PAGE,
   );
   const products = firstProducts ?? await listProducts(db, pageSize, offset, order);
-  const [productText, categoryText] = await Promise.all([
+  const categoryTitles = translations(db, options.locale, 'category', categories.map(c => c.public_id));
+  const [productText, categoryText, cards] = await Promise.all([
     translations(db, options.locale, 'product', products.map((p) => p.public_id)),
-    translations(db, options.locale, 'category', categories.map((c) => c.public_id)),
+    categoryTitles,
+    options.landing ? categoryTitles.then(titles => homeCards(db, categories,
+      c => titles.get(c.public_id ?? '')?.title || c.name)) : undefined,
   ]);
 
   addCacheTags(
@@ -161,7 +165,7 @@ export async function loadCatalogPage(
 
   return {
     ...(options.locale === 'zh-CN' && { locale: options.locale }),
-    ...(options.landing && { landing: options.landing }),
+    ...(options.landing && { landing: { ...options.landing, cards } }),
     ...(options.copy && { copy: options.copy }),
     eyebrow: options.eyebrow,
     heading: options.heading,

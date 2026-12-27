@@ -136,6 +136,7 @@ export interface StorefrontPaginationModel {
  */
 export interface CatalogPageModel {
   landing?: {
+    cards?: (StorefrontLink & { slug: string; total: number })[];
     whatsappHref: string | null;
     faqs?: { question: string; answer: string }[];
     bulkGuideHref?: string;

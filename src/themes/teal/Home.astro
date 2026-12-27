@@ -14,6 +14,14 @@ const icons = [
   'm4 16 12-12a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L8 20l-5 1zM14 6l4 4M13 21h8',
   'M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0M3 12h18M12 3c-5 4-5 14 0 18 5-4 5-14 0-18Z',
 ];
+const cards = landing.cards ?? [];
+const shields: Record<string, [string, string, string, boolean]> = {
+  'premier-league': ['#fff', '#c62f45', '#fff', false],
+  'la-liga': ['#bc293c', '#ffcd45', '#bc293c', true],
+  'serie-a': ['#008567', '#fff', '#cc3542', false],
+  bundesliga: ['#172828', '#d3333d', '#ffcb48', true],
+  'ligue-1': ['#214598', '#fff', '#d3374b', false],
+};
 const faqs = landing.faqs ?? [];
 const splitAt = Math.ceil(faqs.length / 2);
 const faqColumns = [faqs.slice(0, splitAt), faqs.slice(splitAt)].filter(column => column.length);
@@ -139,14 +147,37 @@ const supplyIcons: Record<string, string> = {
   </div>
 </section>
 
-{model.categories.length > 0 && <section class="section pale">
+{cards.length > 0 && <section class="section pale">
   <div class="frame">
     <div class="section-head">
       <h2>{copy.categoryTitle}</h2>
       <a href="/products">{copy.categoryLink} <span aria-hidden="true">→</span></a>
     </div>
     <nav class="category-grid" aria-label={t('Jersey categories', '球衣分类')}>
-      {model.categories.map(category => <a class="box" href={category.href}>{category.text} <span aria-hidden="true">→</span></a>)}
+      {cards.map(({ href, text, slug, total }) => {
+        const flag = shields[slug];
+        return <a class="division" href={href}>
+          <span class="emblem" aria-hidden="true">
+            {flag ? <svg viewBox="0 0 36 40" width="34" height="38">
+              <defs><clipPath id={`crest-${slug}`}><path d="M3 6 18 2 33 6V18Q33 31 18 38Q3 31 3 18Z"/></clipPath></defs>
+              <g clip-path={`url(#crest-${slug})`}>
+                <path fill={flag[0]} d="M0 0h36v40H0z"/>
+                <path fill={flag[1]} d={flag[3] ? 'M0 13h36v27H0z' : 'M13 0h23v40H13z'}/>
+                <path fill={flag[2]} d={flag[3] ? 'M0 25h36v15H0z' : 'M23 0h13v40H23z'}/>
+                {slug === 'premier-league' && <path fill={flag[1]} d="M0 14h36v8H0z"/>}
+                <path fill="#052d29" opacity=".08" d="M18 0h18v40H18z"/>
+              </g>
+              <path fill="none" stroke="#0c3934" stroke-opacity=".22" d="M3 6 18 2 33 6V18Q33 31 18 38Q3 31 3 18Z"/>
+            </svg> : <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.4">
+              <circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.4" ry="10"/><path d="M2 12h20M4 6q8 4 16 0M4 18q8-4 16 0"/>
+            </svg>}
+          </span>
+          <span class="division-info"><strong>{text}</strong>
+            <small>{t(`${total} product${total === 1 ? '' : 's'}`, `${total} 件商品`)}</small>
+          </span>
+          <svg class="division-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+        </a>;
+      })}
     </nav>
   </div>
 </section>}
@@ -461,13 +492,37 @@ const supplyIcons: Record<string, string> = {
   .order-path-card:hover { transform: none; }
 }
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.1rem;}
-.box{min-width:0;border-radius:20px;padding:1.3rem;background:white;box-shadow:0 12px 30px rgba(13,148,136,.1);border:1px solid #e8f3f1;}
 .questions p{white-space:pre-line;overflow-wrap:anywhere;color:#4a5f63;font-size:.95rem;line-height:1.6;}
 .pale{background:#f2f9f8;}
 .section-head{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;flex-wrap:wrap;margin-bottom:1.3rem;}
-.section-head a,.category-grid a{font-weight:750;color:#0f766e;}
-.category-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.85rem;}
-.category-grid a{display:flex;justify-content:space-between;gap:.65rem;}.category-grid a:hover{border-color:#5fb6ac;}
+.section-head a{font-weight:750;color:#0f766e;}
+.category-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.1rem;}
+.division{display:flex;align-items:center;gap:1.1rem;padding:1.55rem;position:relative;isolation:isolate;overflow:hidden;border-radius:1.15rem;background:white;color:#103631;border:1px solid #dcece9;box-shadow:0 6px 18px #0f534408;}
+.division::before{content:"";position:absolute;z-index:-1;right:-3.6rem;width:8rem;height:8rem;border:1px solid #0d887b15;border-radius:50%;box-shadow:0 0 0 1.2rem #f6fbfa,0 0 0 calc(1.2rem + 1px) #0d887b0c;}
+.emblem{flex:none;display:grid;place-items:center;width:3.9rem;aspect-ratio:1;background:linear-gradient(140deg,#f3faf9,#e5f4f0);border:1px solid #e2f1ed;border-radius:1rem;color:#087367;}
+.division-info{display:grid;gap:.3rem;overflow-wrap:anywhere;}
+.division-info strong{font:700 clamp(1.35rem,2vw,1.7rem)/1.1 "Barlow Semi Condensed",var(--font-sans);letter-spacing:-.015em;}
+.division-info small{font-size:.88rem;color:#496961;font-weight:550;}
+.division-arrow{margin-inline-start:auto;flex:none;color:#08766c;}
+.division:focus-visible{outline:3px solid #08766c;outline-offset:3px;}
+@media(hover:hover){.division:hover{border-color:#75baaf;box-shadow:0 10px 22px #0f534411;}}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  .division{transition:transform .2s,border-color .2s,box-shadow .2s;}
+  .division:hover{transform:translateY(-3px);}
+}
+@media(max-width:68rem){.division{padding:1.1rem;gap:.75rem;}.emblem{width:3.25rem;}}
+@media(max-width:56rem){.category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem;}}
+@media(max-width:36rem){
+  .category-grid{gap:.65rem;}
+  .division{flex-direction:column;align-items:flex-start;padding:clamp(.75rem,3.6vw,1rem);border-radius:1rem;}
+  .division::before{top:-3.6rem;}
+  .division-arrow{position:absolute;top:1.45rem;right:1rem;}
+  .emblem{width:2.65rem;border-radius:.75rem;}
+  .emblem svg{width:26px;height:29px;}
+  .division-info{flex:1;grid-template-rows:1fr auto;max-width:100%;}
+  .division-info strong{font-size:clamp(1.06rem,4.75vw,1.3rem);}
+  .division-info small{font-size:.8rem;}
+}
 .team-layout {
   display: grid; grid-template-columns: minmax(0, 48fr) minmax(0, 52fr);
   align-items: center; gap: clamp(1.5rem, 5vw, 4.5rem);
@@ -601,7 +656,7 @@ const supplyIcons: Record<string, string> = {
   .hero-stat-label { font-size: .75rem; }
   .team-layout{grid-template-columns:1fr;}
 }
-@media(max-width:27rem){.hero .button{padding-inline:.875rem;}.grid{gap:.65rem;}.box{padding:.8rem;}}
+@media(max-width:27rem){.hero .button{padding-inline:.875rem;}.grid{gap:.65rem;}}
 </style>
 
 <script>
