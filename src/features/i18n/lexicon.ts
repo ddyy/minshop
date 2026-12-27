@@ -124,10 +124,22 @@ const shoppingLabels: Record<Target, string[]> = {
   ar: ['ابتداءً من', 'التجزئة', 'سنوات الخبرة في التصنيع', 'الإنتاج السنوي', 'الطلبات المسلّمة', 'نسبة التسليم في الموعد'],
 };
 
+const teamNavigation: Record<Target, readonly [string, string, string, string]> = {
+  es: ["Selección de España", "Selección de Portugal", "Selección de Italia", "Selección de Japón"],
+  pt: ["Seleção da Espanha", "Seleção de Portugal", "Seleção da Itália", "Seleção do Japão"],
+  fr: ["Équipe nationale d'Espagne", "Équipe nationale du Portugal", "Équipe nationale d'Italie", "Équipe nationale du Japon"],
+  it: ["Nazionale spagnola", "Nazionale portoghese", "Nazionale italiana", "Nazionale giapponese"],
+  de: ["Spanische Nationalmannschaft", "Portugiesische Nationalmannschaft", "Italienische Nationalmannschaft", "Japanische Nationalmannschaft"],
+  nl: ["Spaans nationaal elftal", "Portugees nationaal elftal", "Italiaans nationaal elftal", "Japans nationaal elftal"],
+  pl: ["Reprezentacja Hiszpanii", "Reprezentacja Portugalii", "Reprezentacja Włoch", "Reprezentacja Japonii"],
+  ar: ['منتخب إسبانيا', 'منتخب البرتغال', 'منتخب إيطاليا', 'منتخب اليابان'],
+};
+
 export function dictionary(code: Target): Record<string, string> {
   const row = rows[code].split('|');
   const values = ui[code].split('|');
   return Object.fromEntries([
+    ...['Spain', 'Portugal', 'Italy', 'Japan'].map((country, i) => [country + ' National Team', teamNavigation[code][i]]),
     ...['From', 'Retail', 'Years of Manufacturing Experience', 'Annual Production', 'Orders Delivered', 'On-Time Delivery Rate']
       .map((key, index) => [key, shoppingLabels[code][index]]),
     [
