@@ -49,6 +49,8 @@ const comparableType = (column: 'source_types.type_key' | 'candidate_types.type_
   WHEN instr(${column},'shirt')>0 THEN 'shirt'
   END`;
 
+// Materialize reused expressions so SQLite does not expand the ranking and
+// normalized-name checks for each window, predicate and related link.
 // Match against checked-in catalog fields only. Generic version tags such as
 // Replica and Fan Version give no evidence that two designs are in a series.
 const rankedProducts = `WITH RECURSIVE ${VISIBLE_CATEGORIES},
@@ -57,8 +59,8 @@ const rankedProducts = `WITH RECURSIVE ${VISIBLE_CATEGORIES},
       lower(trim(coalesce(product_type,''))) AS type_key
     FROM products WHERE id=?1 AND active=1
   ),
-  source AS (SELECT *,${comparableType('source_types.type_key')} AS kind FROM source_types),
-  candidate_types AS (
+  source AS MATERIALIZED (SELECT *,${comparableType('source_types.type_key')} AS kind FROM source_types),
+  candidate_types AS MATERIALIZED (
     SELECT id,slug,created_at,team,release_year,catalog_category_id,product_tags,sleeve_type,
       lower(trim(coalesce(product_type,''))) AS type_key
     FROM products WHERE active=1 AND id<>?1 AND public_id IS NOT NULL
@@ -88,7 +90,7 @@ const rankedProducts = `WITH RECURSIVE ${VISIBLE_CATEGORIES},
       OR lower(j.value) LIKE '% anniversary%' OR lower(j.value) LIKE '% edition%' OR lower(j.value) LIKE '% pattern%')
     AND lower(trim(j.value)) NOT IN ('special edition','limited edition','anniversary edition')
   ),
-  matches AS (
+  matches AS MATERIALIZED (
     SELECT p.id,p.slug,p.created_at,
       (s.team_key<>'' AND lower(trim(coalesce(p.team,'')))=s.team_key) AS same_team,
       (s.type_key<>'' AND p.type_key=s.type_key) AS same_type,
@@ -101,9 +103,15 @@ const rankedProducts = `WITH RECURSIVE ${VISIBLE_CATEGORIES},
         WHEN p.catalog_category_id IN (SELECT id FROM category_family) OR EXISTS (
           SELECT 1 FROM product_categories pc WHERE pc.product_id=p.id
             AND pc.category_id IN (SELECT id FROM category_family)) THEN 1 ELSE 0 END AS category_match,
-      EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid(p.product_tags) THEN p.product_tags ELSE '[]' END) j
-        WHERE j.type='text' AND lower(trim(j.value)) IN (SELECT name FROM source_series)) AS same_series
+      CASE WHEN EXISTS (SELECT 1 FROM source_series) THEN EXISTS (
+        SELECT 1 FROM json_each(CASE WHEN json_valid(p.product_tags) THEN p.product_tags ELSE '[]' END) j
+        WHERE j.type='text' AND lower(trim(j.value)) IN (SELECT name FROM source_series)) ELSE 0 END AS same_series
     FROM candidates p CROSS JOIN source s
+    -- Every positive rank requires either the same team or a category match.
+    -- Filter before computing series, garment compatibility and window ranks.
+    WHERE (s.team_key<>'' AND lower(trim(coalesce(p.team,'')))=s.team_key)
+      OR p.catalog_category_id IN (SELECT id FROM category_family)
+      OR p.id IN (SELECT product_id FROM product_categories WHERE category_id IN (SELECT id FROM category_family))
   ),
   eligible AS (
     SELECT *, CASE
@@ -129,7 +137,7 @@ const rankedProducts = `WITH RECURSIVE ${VISIBLE_CATEGORIES},
     ) AS position
     FROM cohorts
   ),
-  public_names AS (
+  public_names AS MATERIALIZED (
     SELECT id, lower(trim(name)) AS title,
       lower(trim(CASE WHEN trim(name) GLOB '[12][09][0-9][0-9]* *'
         THEN substr(trim(name),instr(trim(name),' ')+1) ELSE name END)) AS alias
